@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offensive Text Detector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 720px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            font-size: 16px;
+            padding: 10px;
+            resize: vertical;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 22px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #007bff;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .offensive {
+            background-color: #ffdddd;
+            color: #b30000;
+        }
+
+        .safe {
+            background-color: #ddffdd;
+            color: #006600;
+        }
+
+        .confidence {
+            margin-top: 10px;
+            font-size: 16px;
+            font-weight: normal;
+        }
+
+        .message {
+            margin-top: 10px;
+            font-size: 15px;
+            color: #444;
+        }
+
+        .error {
+            color: #b30000;
+        }
+
+        .status {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Offensive Text Detector</h1>
+    <div id="status" class="status">Conectando con el backend...</div>
+
+    <textarea id="text" placeholder="Escribe el texto aquí..."></textarea>
+    <button id="submit">Analizar</button>
+    <div id="message" class="message"></div>
+    <div id="output"></div>
+
+    <script>
+        const statusEl = document.getElementById('status');
+        const resultEl = document.getElementById('output');
+        const messageEl = document.getElementById('message');
+        const buttonEl = document.getElementById('submit');
+        const textEl = document.getElementById('text');
+
+        async function setStatus(text, isError = false) {
+            statusEl.textContent = text;
+            statusEl.className = isError ? 'status error' : 'status';
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                if (response.ok && data.status === 'ok') {
+                    setStatus('Backend activo. PostgreSQL: ' + data.database);
+                } else {
+                    setStatus('Backend no disponible', true);
+                }
+            } catch (error) {
+                setStatus('Error de conexión al backend', true);
+            }
+        }
+
+        async function predict() {
+            resultEl.innerHTML = '';
+            messageEl.textContent = '';
+            buttonEl.disabled = true;
+            setStatus('Solicitando predicción...');
+
+            const payload = { text: textEl.value };
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Error en la predicción');
+                }
+
+                const cssClass = data.prediction === 'OFFENSIVE' ? 'offensive' : 'safe';
+                resultEl.innerHTML = `
+                    <div class="result ${cssClass}">
+                        Resultado: ${data.prediction}
+                        <div class="confidence">Confianza: ${data.confidence}%</div>
+                        <div class="message">Guardado en la base de datos: ${data.saved}</div>
+                    </div>
+                `;
+                setStatus('Predicción completada');
+            } catch (error) {
+                messageEl.textContent = error.message;
+                messageEl.className = 'message error';
+                setStatus('Error en la predicción', true);
+            } finally {
+                buttonEl.disabled = false;
+            }
+        }
+
+        buttonEl.addEventListener('click', predict);
+        window.addEventListener('load', checkHealth);
+    </script>
+</body>
+
+</html>
