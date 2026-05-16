@@ -2,11 +2,11 @@ import logging
 import os
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Float, Integer, String, Text, create_engine
+from sqlalchemy import Column, DateTime, Float, Integer, String, Text, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@db:5432/postgres")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://postgres:postgres@db:5432/postgres")
 
 engine = create_engine(DATABASE_URL, future=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
@@ -51,7 +51,7 @@ def save_prediction(text: str, prediction: str, confidence: float, raw_predictio
 def test_connection() -> str:
     session = SessionLocal()
     try:
-        session.execute("SELECT 1")
+        session.execute(text("SELECT 1"))
         return "connected"
     finally:
         session.close()
