@@ -26,4 +26,6 @@ threadpoolctl==3.6.0
 typing-inspection==0.4.2
 typing_extensions==4.15.0
 tzdata==2026.2
+uvicorn==0.35.0
 Werkzeug==3.1.8
+psycopg==3.2.12
